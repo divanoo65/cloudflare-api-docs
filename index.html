@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloudflare Workers API 文档</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── 侧边栏 ── */
+    .sidebar {
+      width: 240px;
+      min-height: 100vh;
+      background: #1a1d27;
+      border-right: 1px solid #2d3148;
+      padding: 24px 0;
+      position: fixed;
+      top: 0; left: 0;
+      overflow-y: auto;
+    }
+
+    .sidebar-logo {
+      padding: 0 20px 24px;
+      border-bottom: 1px solid #2d3148;
+      margin-bottom: 16px;
+    }
+    .sidebar-logo h1 { font-size: 15px; color: #fff; font-weight: 600; }
+    .sidebar-logo p { font-size: 11px; color: #64748b; margin-top: 4px; }
+
+    .nav-section { padding: 8px 20px 4px; font-size: 10px; color: #475569; text-transform: uppercase; letter-spacing: 1px; }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 20px;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: all 0.15s;
+      font-size: 13px;
+      color: #94a3b8;
+      text-decoration: none;
+    }
+    .nav-item:hover { background: #22263a; color: #e2e8f0; }
+    .nav-item.active { background: #1e2235; color: #fff; border-left-color: #6366f1; }
+
+    .badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: auto;
+      font-weight: 600;
+    }
+    .badge-red { background: #3d1515; color: #f87171; }
+    .badge-blue { background: #0f2240; color: #60a5fa; }
+    .badge-purple { background: #1e1040; color: #a78bfa; }
+    .badge-green { background: #0f2d1a; color: #4ade80; }
+
+    /* ── 主内容 ── */
+    .main {
+      margin-left: 240px;
+      flex: 1;
+      padding: 40px 48px;
+      max-width: 900px;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .page-header { margin-bottom: 32px; }
+    .page-header h2 { font-size: 24px; font-weight: 700; color: #fff; }
+    .page-header .endpoint {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-family: 'Fira Code', monospace;
+    }
+    .method { background: #1a3a20; color: #4ade80; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+    .url { color: #94a3b8; }
+
+    .page-header p { margin-top: 14px; color: #94a3b8; line-height: 1.7; font-size: 14px; }
+
+    /* ── 卡片 ── */
+    .card {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title::before {
+      content: '';
+      width: 3px; height: 16px;
+      background: #6366f1;
+      border-radius: 2px;
+    }
+
+    /* ── curl 块 ── */
+    .curl-block {
+      background: #0d0f1a;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .curl-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: #13162a;
+      border-bottom: 1px solid #2d3148;
+      font-size: 12px;
+    }
+    .curl-label { color: #64748b; }
+    .copy-btn {
+      background: none;
+      border: 1px solid #3d4460;
+      color: #94a3b8;
+      padding: 3px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+      transition: all 0.15s;
+    }
+    .copy-btn:hover { background: #2d3148; color: #fff; }
+    .copy-btn.copied { border-color: #4ade80; color: #4ade80; }
+
+    pre {
+      padding: 16px;
+      font-family: 'Fira Code', 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 1.7;
+      color: #cbd5e1;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    /* ── 参数表 ── */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      color: #64748b;
+      font-weight: 500;
+      border-bottom: 1px solid #2d3148;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    td { padding: 10px 14px; border-bottom: 1px solid #1e2235; color: #94a3b8; }
+    td:first-child { color: #e2e8f0; font-family: monospace; font-size: 12px; }
+    tr:last-child td { border-bottom: none; }
+
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .tag-req { background: #3d1515; color: #f87171; }
+    .tag-opt { background: #1a2a1a; color: #86efac; }
+
+    /* ── 流程图 ── */
+    .flow {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+    .flow-step {
+      background: #22263a;
+      border: 1px solid #3d4460;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 12px;
+      color: #e2e8f0;
+      text-align: center;
+      min-width: 120px;
+    }
+    .flow-arrow {
+      color: #4ade80;
+      font-size: 18px;
+      padding: 0 8px;
+    }
+    .flow-branch {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .alert {
+      background: #1a2640;
+      border: 1px solid #2a4a7f;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #93c5fd;
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    /* ── 首页 ── */
+    .home-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 32px;
+    }
+    .home-card {
+      background: #1a1d27;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 20px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .home-card:hover { border-color: #6366f1; }
+    .home-card-title { font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+    .home-card-url { font-size: 11px; color: #4f5b7a; font-family: monospace; margin-bottom: 10px; }
+    .home-card-desc { font-size: 13px; color: #64748b; line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+<!-- 侧边栏 -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h1>Workers API</h1>
+    <p>hb67egcim4.workers.dev</p>
+  </div>
+
+  <div class="nav-section">概览</div>
+  <a class="nav-item active" onclick="showPage('home', this)">🏠 首页</a>
+
+  <div class="nav-section">Workers</div>
+  <a class="nav-item" onclick="showPage('image-recognize', this)">
+    🔍 image-recognize
+    <span class="badge badge-purple">通用</span>
+  </a>
+  <a class="nav-item" onclick="showPage('research-workflow', this)">
+    🔬 research-workflow
+    <span class="badge badge-blue">工作流</span>
+  </a>
+  <a class="nav-item" onclick="showPage('youtube-content-parse', this)">
+    ▶️ youtube-content-parse
+    <span class="badge badge-red">YouTube</span>
+  </a>
+  <a class="nav-item" onclick="showPage('youtube-auto-research', this)">
+    🚀 youtube-auto-research
+    <span class="badge badge-red">YouTube</span>
+  </a>
+</nav>
+
+<!-- 主内容 -->
+<main class="main">
+
+  <!-- 首页 -->
+  <div id="page-home" class="page active">
+    <div class="page-header">
+      <h2>Cloudflare Workers API 文档</h2>
+      <p>4 个 Workers 组成的内容研究自动化管道。给一张截图或链接，自动识别内容类型并写入 GitHub。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">整体架构</div>
+      <div class="flow">
+        <div class="flow-step">📸 截图 / URL<br><small style="color:#64748b">输入</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">🔍 image-recognize<br><small style="color:#64748b">识别类型</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-branch">
+          <div class="flow-step" style="border-color:#f87171">▶️ YouTube<br><small style="color:#64748b">写入 Wiki</small></div>
+          <div class="flow-step" style="border-color:#60a5fa">🐙 GitHub<br><small style="color:#64748b">Gemini 分析 → Wiki</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="home-grid">
+      <div class="home-card" onclick="showPage('image-recognize', document.querySelector('[onclick*=image-recognize]'))">
+        <div class="home-card-title">🔍 image-recognize</div>
+        <div class="home-card-url">image-recognize.hb67egcim4.workers.dev</div>
+        <div class="home-card-desc">通用识别入口。支持截图URL、平台链接、上传图片。识别 YouTube / GitHub 并返回结构化数据。</div>
+      </div>
+      <div class="home-card" onclick="showPage('research-workflow', document.querySelector('[onclick*=research-workflow]'))">
+        <div class="home-card-title">🔬 research-workflow</div>
+        <div class="home-card-url">research-workflow.hb67egcim4.workers.dev</div>
+        <div class="home-card-desc">完整研究工作流。识别后自动深度分析并写入 GitHub Wiki，异步执行返回 workflow_id。</div>
+      </div>
+      <div class="home-card" onclick="showPage('youtube-content-parse', document.querySelector('[onclick*=youtube-content-parse]'))">
+        <div class="home-card-title">▶️ youtube-content-parse</div>
+        <div class="home-card-url">youtube-content-parse.hb67egcim4.workers.dev</div>
+        <div class="home-card-desc">YouTube 专用解析器。支持链接、截图、上传图片，返回视频标题/频道/发布时间等。</div>
+      </div>
+      <div class="home-card" onclick="showPage('youtube-auto-research', document.querySelector('[onclick*=youtube-auto-research]'))">
+        <div class="home-card-title">🚀 youtube-auto-research</div>
+        <div class="home-card-url">youtube-auto-research.hb67egcim4.workers.dev</div>
+        <div class="home-card-desc">youtube-content-parse 的统一入口封装，未来会扩展更多研究阶段。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- image-recognize -->
+  <div id="page-image-recognize" class="page">
+    <div class="page-header">
+      <h2>🔍 image-recognize</h2>
+      <div class="endpoint">
+        <span class="method">POST</span>
+        <span class="url">https://image-recognize.hb67egcim4.workers.dev</span>
+      </div>
+      <p>通用内容识别 Worker。支持三种输入方式，自动判断是 YouTube 还是 GitHub 内容，返回结构化数据。可被其他 Worker/Workflow 通过 Service Binding 内部调用。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">支持的输入方式</div>
+      <table>
+        <tr><th>方式</th><th>字段</th><th>必填</th><th>说明</th></tr>
+        <tr><td>平台链接</td><td>url</td><td><span class="tag tag-opt">三选一</span></td><td>YouTube 或 GitHub 链接，直接解析不经过 Gemini</td></tr>
+        <tr><td>截图 URL</td><td>screenshot_url</td><td><span class="tag tag-opt">三选一</span></td><td>截图的公开 URL，下载后用 Gemini 识别</td></tr>
+        <tr><td>上传图片</td><td>file (multipart)</td><td><span class="tag tag-opt">三选一</span></td><td>直接上传图片文件，用 Gemini 识别</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">curl 示例</div>
+
+      <div class="curl-block">
+        <div class="curl-header">
+          <span class="curl-label">方式 1：传入 YouTube 链接</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre>curl -X POST https://image-recognize.hb67egcim4.workers.dev \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://www.youtube.com/watch?v=Ahfe-BW1cFc"}'</pre>
+      </div>
+
+      <div class="curl-block">
+        <div class="curl-header">
+          <span class="curl-label">方式 2：传入 GitHub 链接</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre>curl -X POST https://image-recognize.hb67egcim4.workers.dev \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://github.com/owner/repo"}'</pre>
+      </div>
+
+      <div class="curl-block">
+        <div class="curl-header">
+          <span class="curl-label">方式 3：传入截图 URL</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre>curl -X POST https://image-recognize.hb67egcim4.workers.dev \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"screenshot_url": "https://example.com/screenshot.png"}'</pre>
+      </div>
+
+      <div class="curl-block">
+        <div class="curl-header">
+          <span class="curl-label">方式 4：上传图片文件</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre>curl -X POST https://image-recognize.hb67egcim4.workers.dev \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -F "file=@/path/to/screenshot.png"</pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">返回示例</div>
+      <div class="curl-block">
+        <div class="curl-header"><span class="curl-label">YouTube 识别结果</span></div>
+        <pre>{
+  "success": true,
+  "type": "youtube",
+  "data": {
+    "video_id": "Ahfe-BW1cFc",
+    "title": "视频标题",
+    "author": "频道名称",
+    "published_at": "2024-01-01T00:00:00Z",
+    "url": "https://www.youtube.com/watch?v=Ahfe-BW1cFc",
+    "thumbnail": "https://i.ytimg.com/vi/xxx/hqdefault.jpg"
+  }
+}</pre>
+      </div>
+      <div class="curl-block">
+        <div class="curl-header"><span class="curl-label">GitHub 识别结果</span></div>
+        <pre>{
+  "success": true,
+  "type": "github",
+  "data": {
+    "repo": "owner/repo",
+    "description": "项目描述",
+    "stars": 1234,
+    "forks": 56,
+    "language": "TypeScript",
+    "topics": ["ai", "cloudflare"],
+    "url": "https://github.com/owner/repo"
+  }
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- research-workflow -->
+  <div id="page-research-workflow" class="page">
+    <div class="page-header">
+      <h2>🔬 research-workflow</h2>
+      <div class="endpoint">
+        <span class="method">POST</span>
+        <span class="url">https://research-workflow.hb67egcim4.workers.dev</span>
+      </div>
+      <p>完整研究工作流入口。调用 image-recognize 识别内容后，自动执行深度研究并写入 GitHub。使用 Cloudflare Workflow 异步执行，不受 30 秒限制。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">执行流程</div>
+      <div class="flow">
+        <div class="flow-step">HTTP 请求<br><small style="color:#64748b">入口</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">image-recognize<br><small style="color:#64748b">Step 1</small></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-branch">
+          <div class="flow-step" style="border-color:#f87171">写入 YouTube Wiki<br><small style="color:#64748b">Step 2a</small></div>
+          <div class="flow-step" style="border-color:#60a5fa">Gemini 分析 → 写入 GitHub Wiki<br><small style="color:#64748b">Step 2b</small></div>
+        </div>
+      </div>
+      <div class="alert" style="margin-top:16px">
+        ⚡ 请求立即返回 <code>workflow_id</code>，实际执行在后台进行。YouTube 约 10s，GitHub 深度分析约 2-5 分钟。
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">curl 示例</div>
+
+      <div class="curl-block">
+        <div class="curl-header">
+          <span class="curl-label">YouTube 链接 → 写入 Wiki</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre>curl -X POST https://research-workflow.hb67egcim4.workers.dev \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://www.youtube.com/watch?v=Ahfe-BW1cFc"}'</pre>
+      </div>
+
+      <div class="curl-block">
+        <div class="curl-header">
+          <span class="curl-label">GitHub 仓库 → Gemini 分析 → 写入 Wiki</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre>curl -X POST https://research-workflow.hb67egcim4.workers.dev \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://github.com/owner/repo"}'</pre>
+      </div>
+
+      <div class="curl-block">
+        <div class="curl-header">
+          <span class="curl-label">截图 URL → 自动识别 → 研究</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre>curl -X POST https://research-workflow.hb67egcim4.workers.dev \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"screenshot_url": "https://example.com/screenshot.png"}'</pre>
+      </div>
+
+      <div class="curl-block">
+        <div class="curl-header">
+          <span class="curl-label">上传截图 → 自动识别 → 研究</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre>curl -X POST https://research-workflow.hb67egcim4.workers.dev \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -F "file=@/path/to/screenshot.png"</pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">返回示例</div>
+      <div class="curl-block">
+        <div class="curl-header"><span class="curl-label">成功响应（立即返回）</span></div>
+        <pre>{
+  "success": true,
+  "workflow_id": "7eef219a-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+  "message": "任务已启动，正在异步执行"
+}</pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">所需 Secrets</div>
+      <table>
+        <tr><th>变量名</th><th>说明</th></tr>
+        <tr><td>UPLOAD_TOKEN</td><td>API 鉴权 Token</td></tr>
+        <tr><td>GEMINI_API_KEY</td><td>Vertex AI / Gemini API Key</td></tr>
+        <tr><td>GITHUB_TOKEN</td><td>写入 YouTube Wiki 仓库的 PAT</td></tr>
+        <tr><td>GITHUB_WIKI_TOKEN</td><td>写入 GitHub 研究 Wiki 仓库的 PAT</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- youtube-content-parse -->
+  <div id="page-youtube-content-parse" class="page">
+    <div class="page-header">
+      <h2>▶️ youtube-content-parse</h2>
+      <div class="endpoint">
+        <span class="method">POST</span>
+        <span class="url">https://youtube-content-parse.hb67egcim4.workers.dev</span>
+      </div>
+      <p>YouTube 专用解析器。支持直接传链接或上传截图，返回视频的完整元数据。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">curl 示例</div>
+
+      <div class="curl-block">
+        <div class="curl-header">
+          <span class="curl-label">传入 YouTube 链接</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre>curl -X POST https://youtube-content-parse.hb67egcim4.workers.dev \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://www.youtube.com/watch?v=Ahfe-BW1cFc"}'</pre>
+      </div>
+
+      <div class="curl-block">
+        <div class="curl-header">
+          <span class="curl-label">上传截图图片</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre>curl -X POST https://youtube-content-parse.hb67egcim4.workers.dev \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -F "file=@/path/to/screenshot.png"</pre>
+      </div>
+
+      <div class="curl-block">
+        <div class="curl-header">
+          <span class="curl-label">传入截图 URL</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre>curl -X POST https://youtube-content-parse.hb67egcim4.workers.dev \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"screenshot_url": "https://example.com/screenshot.png"}'</pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">返回示例</div>
+      <div class="curl-block">
+        <div class="curl-header"><span class="curl-label">成功响应</span></div>
+        <pre>{
+  "success": true,
+  "data": {
+    "video_id": "Ahfe-BW1cFc",
+    "title": "视频标题",
+    "author": "频道名称",
+    "published_at": "2024-01-01T00:00:00Z",
+    "url": "https://www.youtube.com/watch?v=Ahfe-BW1cFc",
+    "thumbnail": "https://i.ytimg.com/vi/Ahfe-BW1cFc/hqdefault.jpg"
+  }
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- youtube-auto-research -->
+  <div id="page-youtube-auto-research" class="page">
+    <div class="page-header">
+      <h2>🚀 youtube-auto-research</h2>
+      <div class="endpoint">
+        <span class="method">POST</span>
+        <span class="url">https://youtube-auto-research.hb67egcim4.workers.dev</span>
+      </div>
+      <p>youtube-content-parse 的统一入口封装。目前仅包含 Stage 1（内容解析），未来会扩展更多研究阶段。接口与 youtube-content-parse 完全一致。</p>
+    </div>
+
+    <div class="alert">
+      💡 该 Worker 通过 Service Binding 内部调用 youtube-content-parse，无网络开销。入参和返回格式与 youtube-content-parse 完全相同。
+    </div>
+
+    <div class="card">
+      <div class="card-title">curl 示例</div>
+
+      <div class="curl-block">
+        <div class="curl-header">
+          <span class="curl-label">传入 YouTube 链接</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre>curl -X POST https://youtube-auto-research.hb67egcim4.workers.dev \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://www.youtube.com/watch?v=Ahfe-BW1cFc"}'</pre>
+      </div>
+
+      <div class="curl-block">
+        <div class="curl-header">
+          <span class="curl-label">上传截图图片</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre>curl -X POST https://youtube-auto-research.hb67egcim4.workers.dev \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -F "file=@/path/to/screenshot.png"</pre>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  function showPage(id, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    if (el) el.classList.add('active');
+  }
+
+  function copyCode(btn) {
+    const pre = btn.closest('.curl-block').querySelector('pre');
+    navigator.clipboard.writeText(pre.textContent.trim()).then(() => {
+      btn.textContent = '已复制 ✓';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = '复制';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+</script>
+</body>
+</html>
